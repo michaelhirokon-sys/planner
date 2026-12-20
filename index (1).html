@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>برنامه روزانه من</title>
+<meta name="claude:search" content="یک چک‌لیست روزانه ساده و فارسی با دو بخش «کمک» و «خودم». برای هر بخش یک هدف روزانه (مثلاً ۴ کار از کمک و ۵ کار از خودم) تعیین می‌شود و با تیک زدن کارها نوار پیشرفت پر می‌شود. هر روز خودکار از نو شروع می‌شود. شبیه اپ عادت‌ساز یا یادآور روزانه است.">
+<meta name="theme-color" content="#2f7d6d">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#f6f5f1;--card:#fff;--ink:#1d2327;--mute:#6b7378;--line:#e4e2db;--help:#2f7d6d;--self:#8a5cc2;--ok:#2f7d6d}
+@media (prefers-color-scheme:dark){:root{--bg:#15181a;--card:#1e2225;--ink:#eceae4;--mute:#9aa2a7;--line:#2e3438;--help:#4fb5a1;--self:#b48ae6;--ok:#4fb5a1}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;line-height:1.5}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{padding:20px 16px 8px;max-width:560px;margin:0 auto}
+h1{font-size:22px;margin:0}
+.date{color:var(--mute);font-size:14px;margin-top:2px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.edit{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:20px;padding:6px 14px;font:inherit;font-size:13px}
+</style>
+<header>
+  <div class="top">
+    <div>
+      <h1>برنامه امروز</h1>
+      <div class="date" id="date"></div>
+    </div>
+    <button class="edit" id="editBtn" type="button">ویرایش</button>
+  </div>
+</header>
+<main id="app" style="max-width:560px;margin:0 auto;padding:0 12px 40px"></main>
+
+<style>
+.sec{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-top:12px}
+.sec h2{font-size:17px;margin:0;display:flex;justify-content:space-between;align-items:center}
+.cnt{font-size:14px;color:var(--mute);font-weight:400}
+.bar{height:8px;background:var(--line);border-radius:6px;margin:10px 0 4px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--c);transition:width .25s}
+.msg{font-size:13px;color:var(--mute);min-height:20px}
+.msg.done{color:var(--ok);font-weight:600}
+.goal{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mute);margin:4px 0 8px}
+.goal button{width:28px;height:28px;border-radius:50%;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:16px;line-height:1}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;align-items:center;gap:10px;padding:11px 4px;border-top:1px solid var(--line)}
+li label{flex:1;display:flex;align-items:center;gap:10px;cursor:pointer;min-width:0}
+li input[type=checkbox]{width:22px;height:22px;accent-color:var(--c);flex:none}
+li span.t{flex:1}
+li.on span.t{text-decoration:line-through;color:var(--mute)}
+.min{font-size:12px;color:var(--mute);flex:none}
+.del{border:0;background:none;color:#c0443a;font-size:20px;padding:0 6px}
+.add{display:flex;gap:8px;margin-top:10px}
+.add input{flex:1;min-width:0;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:10px;font:inherit;font-size:14px}
+.add button{border:0;background:var(--c);color:#fff;border-radius:10px;padding:0 16px;font:inherit;font-size:14px}
+.reset{display:block;margin:18px auto 0;border:0;background:none;color:var(--mute);font:inherit;font-size:13px;text-decoration:underline}
+</style>
+
+<script>
+const DEF = {
+  help: [
+    ["شستن ظرف",10],["شستن ماشین",35],["مشق داداش",18],["جمع کردن آشغال‌ها",10],
+    ["تمیز کردن اتاق",13],["کار خاص (خرید، پست و...)",20],["پختن غذا",60],
+    ["تمیز کردن قفس",13],["رفتن به نانوایی",70],["چیدن و جمع کردن سفره",null],
+    ["پهن کردن رخت‌ها",null],["تا کردن لباس‌ها",null],["آب و غذا دادن به پرنده",null],
+    ["خرد کردن سبزی",null],["دم کردن چای",null],["آب دادن به گلدان‌ها",null],
+    ["تلفن به فامیل",null]
+  ],
+  self: [
+    ["آب خوردن",null],["کرم و پوست",null],["ماینوکسیدیل",null],["دوش گرفتن",null],
+    ["تمرین پیکاپ و شخصیت",null],["نماز",null],["مسواک و نخ دندان",null],
+    ["مرتب کردن ناخن و ابرو و مو",null],["آماده کردن لباس فردا",null],["مکمل‌ها",null],
+    ["کتاب خواندن",null],["تمرین زبان",null],["مدیتیشن",null],["نوشتن خاطرات",null],
+    ["مرور برنامه فردا",null],["قرآن یا دعا",null],["کشش و نرمش",null],
+    ["وقت آزاد (بازی، سریال، موسیقی)",null],["پیام به دوست",null]
+  ]
+};
+const SECS = [
+  {k:"help", title:"کمک", color:"var(--help)", dg:4},
+  {k:"self", title:"خودم", color:"var(--self)", dg:5}
+];
+const KEY = "daily-planner-v1";
+const today = () => { const d = new Date(); return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate(); };
+
+let S;
+function fresh(){ return {goals:{help:4,self:5}, custom:{help:[],self:[]}, removed:[], done:{day:today(),ids:[]}}; }
+function load(){
+  try { const r = localStorage.getItem(KEY); S = r ? JSON.parse(r) : fresh(); } catch(e){ S = fresh(); }
+  S = Object.assign(fresh(), S);
+  if (!S.done || S.done.day !== today()) S.done = {day:today(), ids:[]};
+}
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} }
+
+let editing = false;
+
+function items(k){
+  const base = DEF[k].map((x,i)=>({id:k+"d"+i, name:x[0], min:x[1]}));
+  const cu = S.custom[k].map(x=>({id:x.id, name:x.name, min:null, custom:true}));
+  return base.concat(cu).filter(x=>!S.removed.includes(x.id));
+}
+
+function render(){
+  document.getElementById("date").textContent = new Date().toLocaleDateString("fa-IR",{weekday:"long",day:"numeric",month:"long"});
+  document.getElementById("editBtn").textContent = editing ? "تمام" : "ویرایش";
+  const app = document.getElementById("app");
+  app.textContent = "";
+  SECS.forEach(sec=>{
+    const list = items(sec.k);
+    const goal = S.goals[sec.k];
+    const n = list.filter(x=>S.done.ids.includes(x.id)).length;
+    const box = document.createElement("section");
+    box.className = "sec";
+    box.style.setProperty("--c", sec.color);
+
+    const h = document.createElement("h2");
+    h.textContent = sec.title;
+    const c = document.createElement("span");
+    c.className = "cnt";
+    c.textContent = n + " از " + goal;
+    h.appendChild(c);
+    box.appendChild(h);
+
+    const bar = document.createElement("div"); bar.className = "bar";
+    const fill = document.createElement("i");
+    fill.style.width = Math.min(100, Math.round(n/goal*100)) + "%";
+    bar.appendChild(fill); box.appendChild(bar);
+
+    const msg = document.createElement("div");
+    msg.className = "msg" + (n>=goal ? " done" : "");
+    msg.textContent = n>=goal ? "هدف امروز کامل شد 🎉" : (goal-n) + " کار دیگر تا هدف امروز";
+    box.appendChild(msg);
+
+    if (editing){
+      const g = document.createElement("div"); g.className = "goal";
+      const lab = document.createElement("span"); lab.textContent = "هدف روزانه:";
+      const minus = document.createElement("button"); minus.type="button"; minus.textContent="−";
+      const val = document.createElement("b"); val.textContent = goal;
+      const plus = document.createElement("button"); plus.type="button"; plus.textContent="+";
+      minus.onclick = ()=>{ S.goals[sec.k] = Math.max(1, goal-1); save(); render(); };
+      plus.onclick = ()=>{ S.goals[sec.k] = Math.min(30, goal+1); save(); render(); };
+      g.append(lab, minus, val, plus); box.appendChild(g);
+    }
+
+    const ul = document.createElement("ul");
+    list.forEach(it=>{
+      const on = S.done.ids.includes(it.id);
+      const li = document.createElement("li");
+      if (on) li.className = "on";
+      const lb = document.createElement("label");
+      const cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = on;
+      cb.onchange = ()=>{
+        if (cb.checked) { if(!S.done.ids.includes(it.id)) S.done.ids.push(it.id); }
+        else S.done.ids = S.done.ids.filter(x=>x!==it.id);
+        save(); render();
+      };
+      const t = document.createElement("span"); t.className = "t"; t.textContent = it.name;
+      lb.append(cb, t); li.appendChild(lb);
+      if (it.min && !editing){
+        const m = document.createElement("span"); m.className = "min"; m.textContent = "~" + it.min.toLocaleString("fa-IR") + " دقیقه";
+        li.appendChild(m);
+      }
+      if (editing){
+        const d = document.createElement("button"); d.className = "del"; d.type = "button"; d.textContent = "×";
+        d.setAttribute("aria-label","حذف");
+        d.onclick = ()=>{
+          if (it.custom) S.custom[sec.k] = S.custom[sec.k].filter(x=>x.id!==it.id);
+          else S.removed.push(it.id);
+          S.done.ids = S.done.ids.filter(x=>x!==it.id);
+          save(); render();
+        };
+        li.appendChild(d);
+      }
+      ul.appendChild(li);
+    });
+    box.appendChild(ul);
+
+    const form = document.createElement("form"); form.className = "add";
+    const inp = document.createElement("input"); inp.placeholder = "کار جدید برای «" + sec.title + "»"; inp.id = "in-" + sec.k;
+    const btn = document.createElement("button"); btn.type = "submit"; btn.textContent = "افزودن";
+    form.append(inp, btn);
+    form.onsubmit = e=>{
+      e.preventDefault();
+      const v = inp.value.trim(); if(!v) return;
+      S.custom[sec.k].push({id:sec.k+"c"+Date.now(), name:v});
+      save(); render();
+    };
+    box.appendChild(form);
+    app.appendChild(box);
+  });
+
+  const r = document.createElement("button"); r.className = "reset"; r.type = "button";
+  r.textContent = "پاک کردن تیک‌های امروز";
+  r.onclick = ()=>{ S.done.ids = []; save(); render(); };
+  app.appendChild(r);
+}
+
+document.getElementById("editBtn").onclick = ()=>{ editing = !editing; render(); };
+load(); save(); render();
+</script>
+</body>
+</html>
